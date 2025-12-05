@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Seleccionador de Cursos - Prolog</title>
+    <script src="https://unpkg.com/tau-prolog/modules/core.js"></script>
+    <script src="https://unpkg.com/tau-prolog/modules/lists.js"></script>
+</head>
+<body>
+    <h1>Seleccionador de Cursos</h1>
+
+    <label>Alumno:</label>
+    <input id="alumno" placeholder="kevin">
+
+    <button onclick="consultar()">Consultar cursos disponibles</button>
+
+    <h2>Resultados:</h2>
+    <pre id="salida"></pre>
+
+    <script>
+        const session = pl.create();
+
+        const baseConocimiento = `
+            curso(mat101, "Matemáticas I").
+            curso(mat102, "Matemáticas II").
+            curso(fis101, "Física I").
+            curso(fis102, "Física II").
+            curso(prog1, "Programación I").
+            curso(prog2, "Programación II").
+
+            seriacion(mat102, mat101).
+            seriacion(fis102, fis101).
+            seriacion(prog2, prog1).
+
+            aprobado(kevin, mat101).
+            aprobado(kevin, prog1).
+            aprobado(kevin, fis101).
+
+            puede_inscribir(Alumno, Curso) :-
+                curso(Curso, _),
+                forall(seriacion(Curso, Req), aprobado(Alumno, Req)).
+        `;
+
+        session.consult(baseConocimiento);
+
+        function consultar() {
+            const alumno = document.getElementById("alumno").value;
+            const salida = document.getElementById("salida");
+
+            salida.textContent = "Consultando...
+";
+
+            const query = `puede_inscribir(${alumno}, Curso).`;
+
+            session.query(query);
+
+            session.answers(x => {
+                if (x === false) salida.textContent += "\nNo hay más resultados.";
+                else salida.textContent += session.format_answer(x) + "\n";
+            });
+        }
+    </script>
+</body>
+</html>
