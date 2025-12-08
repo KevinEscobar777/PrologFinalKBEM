@@ -1,0 +1,126 @@
+---
+title: "Actividad NB_FCI"
+author: "Kevin Bramdon Escobar Mateo"
+date: "2025-12-06"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    collapse: true
+    smooth_scroll: true
+    theme: flatly
+    highlight: kate
+    df_print: paged
+---
+
+```{r librerias, echo=FALSE, message=FALSE}
+library(e1071)    # Para Naive Bayes
+library(caret)    # Para matriz de confusión
+library(ggplot2)  # Para graficar
+set.seed(123)
+```
+
+# DATOS DE ESTUDIANTES
+```{r}
+datos <- data.frame(
+  Estudiante = 1:20,
+  TiempoEstudio = c("Alto","Medio","Bajo","Alto","Medio",
+                    "Alto","Bajo","Medio","Alto","Bajo",
+                    "Medio","Alto","Medio","Bajo","Alto",
+                    "Medio","Bajo","Alto","Medio","Bajo"),
+  Asistencia = c("Alta","Media","Baja","Alta","Media",
+                 "Alta","Baja","Alta","Media","Baja",
+                 "Media","Alta","Baja","Baja","Alta",
+                 "Media","Baja","Alta","Media","Baja"),
+  Participacion = c("Alta","Baja","Baja","Media","Media",
+                    "Alta","Baja","Media","Alta","Media",
+                    "Baja","Alta","Media","Baja","Alta",
+                    "Alta","Media","Alta","Baja","Baja"),
+  SituacionEcon = c("Buena","Mala","Mala","Buena","Buena",
+                    "Buena","Mala","Buena","Buena","Mala",
+                    "Buena","Buena","Mala","Mala","Buena",
+                    "Buena","Mala","Buena","Buena","Mala"),
+  Rendimiento = c("Excelente","Regular","Deficiente","Bueno","Bueno",
+                  "Excelente","Deficiente","Bueno","Excelente","Regular",
+                  "Bueno","Excelente","Regular","Deficiente","Bueno",
+                  "Bueno","Deficiente","Excelente","Regular","Deficiente")
+)
+
+knitr::kable(datos, caption = "Tabla de Estudiantes (20 casos)")
+```
+
+# VARIABLES DE ATRIBUTOS
+
+Tiempo_Estudio:
+
+* Alto (≥ 15 horas/semana)
+* Medio (8-14 horas/semana)
+* Bajo (≤ 7 horas/semana)
+
+Asistencia:
+
+* Alta (≥ 90%)
+* Media (75-89%)
+* Baja (≤ 74%)
+
+Participacion:
+
+* Alta (≥ 80% actividades)
+* Media (50-79%)
+* Baja (≤ 49%)
+
+Situación económica:
+
+* Buena
+* Mala
+
+##  ♦ Variable objetivo (target):
+
+Rendimiento:
+
+* Excelente (≥ 90 puntos)
+* Bueno (80-89 puntos)
+* Regular (70-79 puntos)
+* Deficiente (≤ 69 puntos)
+
+# DIVISIÓN DE DATOS: 80% entrenamiento, 20% prueba
+```{r}
+trainIndex <- createDataPartition(datos$Rendimiento, p=0.8, list=FALSE)
+train <- datos[trainIndex,]
+test <- datos[-trainIndex,]
+```
+
+# ENTRENAMIENTO CON NAIVE BAYES
+```{r}
+modelo_nb <- naiveBayes(Rendimiento ~ ., data=train)
+modelo_nb
+```
+
+# PREDICCIÓN
+```{r}
+pred <- predict(modelo_nb, test)
+pred
+```
+
+# MATRIZ DE CONFUSIÓN
+```{r matriz, echo=FALSE, message=FALSE}
+niveles <- c("Excelente", "Bueno", "Regular", "Deficiente")
+
+pred <- factor(pred, levels = niveles)
+test_rend <- factor(test$Rendimiento, levels = niveles)
+
+cm_table <- table(Prediccion = pred, Referencia = test_rend)
+cm_table
+
+accuracy <- sum(diag(cm_table)) / sum(cm_table)
+accuracy
+
+cm_df <- as.data.frame(cm_table)
+ggplot(cm_df, aes(x = Referencia, y = Prediccion, fill = Freq)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = Freq), vjust = 1) +
+  scale_fill_gradient(low = "white", high = "steelblue") +
+  theme_minimal() +
+  ggtitle("Matriz de Confusión - Naive Bayes")
+```

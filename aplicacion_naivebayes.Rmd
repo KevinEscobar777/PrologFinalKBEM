@@ -1,0 +1,153 @@
+---
+title: "Aplicación Naive Bayes en R"
+author: "Kevin Bramdon Escobar Mateo"
+date: "2025-12-06"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    collapse: true
+    smooth_scroll: true
+    theme: flatly
+    highlight: kate
+    df_print: paged
+---
+
+# Introducción
+
+En este documento explicamos la aplicación del algoritmo **Naive Bayes** al conjunto de datos clásico **Iris**.
+
+Naive Bayes es un método de clasificación basado en el **Teorema de Bayes**, el cual nos dice que la probabilidad de una clase $C$ dado un conjunto de características $X$ se puede calcular como:
+
+$$
+P(C|X) = \frac{P(X|C)\cdot P(C)}{P(X)}
+$$
+
+El supuesto "naive" o ingenuo consiste en considerar que todos los atributos son **independientes entre sí**. Aunque esta suposición rara vez se cumple en la práctica, el algoritmo funciona sorprendentemente bien en muchos casos reales.
+
+------------------------------------------------------------------------
+
+# Conjunto de datos Iris
+
+El dataset **Iris** contiene 150 observaciones de flores, cada una descrita por cuatro atributos numéricos:
+
+-   **Sepal.Length**: largo del sépalo\
+-   **Sepal.Width**: ancho del sépalo\
+-   **Petal.Length**: largo del pétalo\
+-   **Petal.Width**: ancho del pétalo
+
+Cada flor pertenece a una de tres especies:\
+- *Iris setosa*\
+- *Iris versicolor*\
+- *Iris virginica*
+
+Este conjunto es muy utilizado en aprendizaje automático porque permite comparar distintos algoritmos de clasificación en un problema sencillo y visual.
+
+-----------------------------------------------------------------
+
+# Preparación del entorno y los datos
+
+Separaremos un **70% para entrenamiento** y un **30% para prueba**.
+
+```{r}
+library(caret)
+set.seed(123)
+
+train_index <- createDataPartition(iris$Species, p = 0.7, list = FALSE)
+train_data <- iris[train_index, ]
+test_data  <- iris[-train_index, ]
+
+cat("Entrenamiento:", nrow(train_data), "observaciones\n")
+cat("Prueba:", nrow(test_data), "observaciones")
+```
+
+# Aplicación de Naive Bayes
+
+Al aplicar Naive Bayes sobre el dataset Iris, el procedimiento es:
+
+1.  **Calcular probabilidades a priori** de cada clase.\
+    Como el dataset es balanceado (50 instancias por clase), cada especie tiene una probabilidad inicial de 1/3.
+
+2.  **Estimar las distribuciones de cada atributo** por clase.\
+    Por ejemplo, *Petal.Length* en *setosa* es en promedio mucho menor que en *virginica*. Naive Bayes asume distribuciones normales (gaussianas) para atributos numéricos.
+
+3.  **Clasificar una nueva observación** calculando, para cada clase:\
+    $$
+    P(C) \cdot P(x_1|C)\cdot P(x_2|C)\cdot ... \cdot P(x_n|C)
+    $$\
+    y asignándola a la clase con la probabilidad más alta.
+
+-----------------------------------------------------------------
+
+# Funcionamiento específico en el dataset Iris
+
+Cuando entrenamos Naive Bayes con Iris, ocurre lo siguiente:
+
+-   Para **Iris setosa**, los pétalos son tan pequeños que la probabilidad $P(X|\text{setosa})$ domina. Esto hace que setosa casi siempre se clasifique bien (precisión \~100%).
+
+-   Para **Iris versicolor** y **Iris virginica**, sus distribuciones de pétalos se solapan. Por ejemplo: algunas *versicolor* tienen pétalos más largos que el promedio, parecidos a los de *virginica*. Ahí es donde Naive Bayes puede cometer errores.
+
+-   Aun con ese solapamiento, el clasificador sigue teniendo una **exactitud global cercana al 95–97%**, lo cual es muy bueno considerando lo simple que es el modelo.
+
+En resumen:\
+- **Setosa** es perfectamente separable.\
+- **Versicolor** y **Virginica** generan confusión parcial.\
+- La combinación de todos los atributos (no solo pétalos) ayuda a mejorar la clasificación.
+
+---
+
+# Entrenamiento con Naive Bayes
+
+```{r}
+library(e1071)
+
+modelo_nb <- naiveBayes(Species ~ ., data = train_data)
+modelo_nb
+```
+
+# Evaluación del modelo
+
+Generamos predicciones y evaluamos con métricas de rendimiento.
+
+```{r}
+predicciones <- predict(modelo_nb, test_data)
+
+matriz_conf <- confusionMatrix(predicciones, test_data$Species)
+matriz_conf
+```
+
+Visualización de errores de clasificación:
+
+```{r}
+tabla_resultados <- data.frame(
+  Real = test_data$Species,
+  Predicho = predicciones
+)
+
+ggplot(tabla_resultados, aes(x = Real, fill = Predicho)) +
+  geom_bar(position = "dodge") +
+  labs(title = "Comparación entre clases reales y predichas") +
+  theme_minimal()
+```
+
+
+# Resultados esperados
+
+Cuando se entrena Naive Bayes con los datos de Iris, se obtiene:
+
+-   Una **precisión muy alta** (superior al 95%).\
+-   Una clasificación **perfecta de la especie setosa**, ya que sus pétalos son mucho más pequeños y fáciles de distinguir.\
+-   Algunas confusiones entre *versicolor* y *virginica*, porque sus medidas de pétalos se solapan parcialmente.
+
+------------------------------------------------------------------------
+
+# Conclusión
+
+**Naive Bayes** como algoritmo, demuestra ser:
+
+-   **Rápido y eficiente**.\
+-   **Sencillo de interpretar**, ya que se basa en probabilidades.\
+-   Un buen punto de partida en problemas de clasificación.
+
+En el dataset **Iris**, alcanza resultados cercanos a los obtenidos por algoritmos más complejos, mostrando que incluso un modelo con supuestos simplistas puede ser muy efectivo.
